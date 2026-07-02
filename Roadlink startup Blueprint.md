@@ -531,29 +531,6 @@ Vehicle-identity and "contactless owner contact" concepts exist in fragmented fo
 ## 15.1 High-Level Architecture
 
 ```mermaid
-%%{
-init: {
-  "theme": "base",
-  "themeVariables": {
-    "background": "#ffffff",
-    "primaryColor": "#ffffff",
-    "primaryBorderColor": "#6b7280",
-    "primaryTextColor": "#111827",
-
-    "secondaryColor": "#ffffff",
-    "secondaryBorderColor": "#6b7280",
-
-    "tertiaryColor": "#ffffff",
-
-    "clusterBkg": "#ffffff",
-    "clusterBorder": "#9ca3af",
-
-    "lineColor": "#6b7280",
-    "edgeLabelBackground": "#ffffff"
-  }
-}
-}%%
-
 flowchart TB
 
 subgraph "Client Layer"
@@ -574,7 +551,7 @@ subgraph "Application Layer"
     I["Notification Orchestrator"]
     J["Document Vault Service"]
     K["AI Service Gateway"]
-    L["Realtime Service<br/>Socket.IO"]
+    L["Realtime Service"]
     M["Admin / B2B Service"]
 end
 
@@ -594,8 +571,7 @@ subgraph "External Providers"
     W["OpenAI LLM + Vision"]
 end
 
-A --> E
-E --> F
+A --> E --> F
 B --> F
 C --> F
 D --> F
@@ -624,32 +600,7 @@ I --> T
 K --> W
 H --> V
 M --> U
-
-style A fill:#ffffff,stroke:#6b7280
-style B fill:#ffffff,stroke:#6b7280
-style C fill:#ffffff,stroke:#6b7280
-style D fill:#ffffff,stroke:#6b7280
-style E fill:#ffffff,stroke:#6b7280
-style F fill:#ffffff,stroke:#6b7280
-style G fill:#ffffff,stroke:#6b7280
-style H fill:#ffffff,stroke:#6b7280
-style I fill:#ffffff,stroke:#6b7280
-style J fill:#ffffff,stroke:#6b7280
-style K fill:#ffffff,stroke:#6b7280
-style L fill:#ffffff,stroke:#6b7280
-style M fill:#ffffff,stroke:#6b7280
-style N fill:#ffffff,stroke:#6b7280
-style O fill:#ffffff,stroke:#6b7280
-style P fill:#ffffff,stroke:#6b7280
-style Q fill:#ffffff,stroke:#6b7280
-style R fill:#ffffff,stroke:#6b7280
-style S fill:#ffffff,stroke:#6b7280
-style T fill:#ffffff,stroke:#6b7280
-style U fill:#ffffff,stroke:#6b7280
-style V fill:#ffffff,stroke:#6b7280
-style W fill:#ffffff,stroke:#6b7280
 ```
-
 
 ## 15.2 Microservices Recommendation
 

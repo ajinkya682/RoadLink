@@ -531,21 +531,25 @@ Vehicle-identity and "contactless owner contact" concepts exist in fragmented fo
 ## 15.1 High-Level Architecture
 
 ```mermaid
+
 flowchart TB
 
-subgraph "Client Layer"
+%% Transparent subgraphs
+classDef transparent fill:none,stroke:#888,stroke-width:1px;
+
+subgraph Client["Client Layer"]
     A["Public Scan Page<br/>PWA"]
     B["Owner Dashboard<br/>React / Next.js"]
     C["Mobile App<br/>React Native"]
     D["Admin Console<br/>B2B"]
 end
 
-subgraph "Edge"
+subgraph Edge["Edge"]
     E["CDN / CloudFront"]
     F["API Gateway / Load Balancer"]
 end
 
-subgraph "Application Layer"
+subgraph Application["Application Layer"]
     G["Auth Service"]
     H["Vehicle Service"]
     I["Notification Orchestrator"]
@@ -555,13 +559,13 @@ subgraph "Application Layer"
     M["Admin / B2B Service"]
 end
 
-subgraph "Data Layer"
+subgraph Data["Data Layer"]
     N[("MongoDB")]
     O[("Redis")]
     P[("S3 / Cloudinary")]
 end
 
-subgraph "External Providers"
+subgraph External["External Providers"]
     Q["FCM Push"]
     R["WhatsApp BSP / Meta Cloud API"]
     S["MSG91 SMS"]
@@ -571,6 +575,14 @@ subgraph "External Providers"
     W["OpenAI LLM + Vision"]
 end
 
+%% Make subgraphs transparent
+class Client transparent
+class Edge transparent
+class Application transparent
+class Data transparent
+class External transparent
+
+%% Connections
 A --> E --> F
 B --> F
 C --> F
@@ -600,6 +612,7 @@ I --> T
 K --> W
 H --> V
 M --> U
+
 ```
 
 ## 15.2 Microservices Recommendation

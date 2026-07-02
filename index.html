@@ -108,7 +108,7 @@
         background: var(--rl-surface);
         border-right: 1px solid var(--rl-border);
       }
-      #main-scroll{ height: calc(100vh - var(--topbar-h)); }
+      #main-scroll{ height: calc(100vh - var(--topbar-h)); transition: margin-left .3s ease; }
 
       /* ---------- Signature: scan viewfinder corners ---------- */
       .vf{ position: relative; }
@@ -232,8 +232,8 @@
 
       /* ---------- Focus mode ---------- */
       body.focus-mode #sidebar, body.focus-mode #toc-rail{ display:none !important; }
-      body.focus-mode #main-scroll{ width:100%; }
-      body.focus-mode .content-max{ max-width: 760px; }
+      body.focus-mode #main-scroll{ width:100%; margin-left:0 !important; }
+      body.focus-mode .content-max{ max-width: 820px; }
 
       /* narrow reading width */
       .content-max{ max-width: 880px; }
@@ -242,9 +242,109 @@
       kbd{ font-family:'IBM Plex Mono',monospace; font-size:.7rem; background: var(--rl-surface-2); border:1px solid var(--rl-border); border-bottom-width:2px; padding:.1rem .4rem; border-radius:5px; color: var(--rl-text-dim); }
 
       @media print{
-        #topbar,#sidebar,#toc-rail,#progress-bar,#fab-stack,#back-to-top,.no-print{ display:none !important; }
-        #main-scroll{ height:auto !important; overflow: visible !important; }
-        body{ background:#fff; color:#000; }
+        /* ── Hide all UI chrome ── */
+        #topbar,
+        #sidebar,
+        #toc-rail,
+        #progress-bar,
+        #fab-stack,
+        #back-to-top,
+        .no-print,
+        .table-toolbar,
+        .code-head { display:none !important; }
+
+        /* ── Reset layout so content fills the full page ── */
+        html, body { background:#fff !important; color:#000 !important; margin:0; padding:0; }
+        #main-scroll {
+          margin-left: 0 !important;
+          height: auto !important;
+          overflow: visible !important;
+          padding-top: 0 !important;
+        }
+
+        /* ── Remove decorative animations / shadows ── */
+        #hero-bg, .scanline, .grid-dots,
+        .reveal { display:none !important; }
+        * { box-shadow: none !important; text-shadow: none !important; }
+
+        /* ── Content width — use full page ── */
+        .content-max { max-width: 100% !important; }
+        #content { flex: 1 !important; min-width: 0 !important; }
+
+        /* ── Tables: remove scroll containers, show ALL rows ── */
+        .table-wrapper {
+          border: 1px solid #ccc !important;
+          border-radius: 0 !important;
+          box-shadow: none !important;
+          overflow: visible !important;
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+        .table-scroll {
+          overflow: visible !important;
+          max-height: none !important;
+          overflow-x: visible !important;
+          overflow-y: visible !important;
+        }
+        .rl-prose table {
+          width: 100% !important;
+          min-width: 0 !important;
+          border-collapse: collapse !important;
+          table-layout: auto !important;
+          font-size: .8rem !important;
+        }
+        .rl-prose thead th {
+          position: static !important;   /* un-stick the header */
+          background: #f0f2f6 !important;
+          color: #000 !important;
+          border: 1px solid #ccc !important;
+          white-space: normal !important;
+          padding: .5rem .6rem !important;
+        }
+        .rl-prose tbody td {
+          border: 1px solid #ccc !important;
+          color: #111 !important;
+          padding: .5rem .6rem !important;
+          word-break: break-word !important;
+        }
+        /* Prevent a row from being sliced by a page break */
+        .rl-prose tbody tr {
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+        }
+        /* Repeat table header on every printed page */
+        .rl-prose thead { display: table-header-group !important; }
+        /* Keep alternating-row colours readable on paper */
+        .rl-prose tbody tr:nth-child(even) { background: #f9f9f9 !important; }
+        .rl-prose tbody tr:hover { background: transparent !important; }
+        /* Show hidden rows in print (filter hides them on screen) */
+        .rl-prose tbody tr.row-hidden { display: table-row !important; }
+
+        /* ── Code blocks: show full content, no horizontal scroll ── */
+        .code-block {
+          border: 1px solid #ccc !important;
+          border-radius: 0 !important;
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+        .code-body {
+          max-height: none !important;
+          overflow: visible !important;
+        }
+        .code-body.collapsed { max-height: none !important; overflow: visible !important; }
+        .code-block pre { font-size: .75rem !important; white-space: pre-wrap !important; word-break: break-all !important; }
+
+        /* ── Mermaid diagrams ── */
+        .mermaid-card { page-break-inside: avoid; break-inside: avoid; overflow: visible !important; }
+        .mermaid-viewport { overflow: visible !important; }
+
+        /* ── Headings & sections ── */
+        .rl-prose h1 { page-break-before: auto; break-before: auto; page-break-after: avoid; break-after: avoid; }
+        .rl-prose h2, .rl-prose h3 { page-break-after: avoid; break-after: avoid; }
+
+        /* ── Links: show URL in parentheses ── */
+        .rl-prose a[href]::after { content: " (" attr(href) ")"; font-size:.75em; color:#555; }
+        .rl-prose a.anchor-link::after { content: none; }
       }
 
       @media (max-width: 1024px){

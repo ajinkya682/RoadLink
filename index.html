@@ -1,0 +1,1665 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RoadLink — Startup Blueprint</title>
+    <meta
+      name="description"
+      content="RoadLink Startup Blueprint — living technical & business documentation."
+    />
+
+    <!-- Fonts: Inter (UI/body/headings) + IBM Plex Mono (code, data, technical labels) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind (CDN / no build step) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Markdown, syntax highlighting, diagrams -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+
+    <style>
+      /* ============================================================
+         DESIGN TOKENS — derived directly from the RoadLink brand
+         (Section 20.2 of the blueprint): Deep Road Blue / Signal Amber /
+         Alert Red / Verified Green / Off-White / Charcoal.
+         Signature motif: the "scan viewfinder" corner-bracket, echoing
+         RoadLink's core interaction (scan the QR, land on a verified page).
+         ============================================================ */
+      :root{
+        --rl-primary:      #1B4B8F;
+        --rl-primary-dim:  #163e77;
+        --rl-primary-soft: #e8eff9;
+        --rl-amber:        #F5A623;
+        --rl-red:          #D93025;
+        --rl-green:        #1E8E5A;
+        --rl-bg:           #F7F8FA;
+        --rl-surface:      #FFFFFF;
+        --rl-surface-2:    #F0F2F6;
+        --rl-border:       #E2E6ED;
+        --rl-text:         #1A1A1A;
+        --rl-text-dim:     #52586A;
+        --rl-text-faint:   #8992A6;
+        --rl-radius:       12px;
+        --rl-shadow: 0 1px 2px rgba(20,30,60,.04), 0 8px 24px -12px rgba(20,30,60,.12);
+        --rl-shadow-lg: 0 20px 60px -20px rgba(20,30,60,.25);
+        --sidebar-w: 300px;
+        --topbar-h: 64px;
+      }
+      [data-theme="dark"]{
+        --rl-primary:      #5C93E8;
+        --rl-primary-dim:  #4a7bc9;
+        --rl-primary-soft: #16233d;
+        --rl-amber:        #F5B94D;
+        --rl-red:          #F1746B;
+        --rl-green:        #4FBE8C;
+        --rl-bg:           #0B1120;
+        --rl-surface:      #111A2E;
+        --rl-surface-2:    #16223b;
+        --rl-border:       #232f49;
+        --rl-text:         #E7EAF2;
+        --rl-text-dim:     #A2ABC2;
+        --rl-text-faint:   #6B7490;
+        --rl-shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
+        --rl-shadow-lg: 0 20px 60px -20px rgba(0,0,0,.7);
+      }
+
+      *{ scrollbar-width: thin; scrollbar-color: var(--rl-border) transparent; }
+      ::-webkit-scrollbar{ width:9px; height:9px; }
+      ::-webkit-scrollbar-thumb{ background: var(--rl-border); border-radius: 8px; }
+      ::-webkit-scrollbar-thumb:hover{ background: var(--rl-text-faint); }
+
+      html{ scroll-behavior: smooth; }
+      body{
+        background: var(--rl-bg);
+        color: var(--rl-text);
+        font-family: 'Inter', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        transition: background .3s ease, color .3s ease;
+      }
+      .font-mono{ font-family:'IBM Plex Mono', ui-monospace, monospace; }
+
+      @media (prefers-reduced-motion: reduce){
+        *{ animation-duration: .001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+      }
+
+      /* ---------- Layout shell ---------- */
+      #topbar{
+        height: var(--topbar-h);
+        background: color-mix(in srgb, var(--rl-surface) 88%, transparent);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--rl-border);
+      }
+      #sidebar{
+        width: var(--sidebar-w);
+        top: var(--topbar-h);
+        height: calc(100vh - var(--topbar-h));
+        background: var(--rl-surface);
+        border-right: 1px solid var(--rl-border);
+      }
+      #main-scroll{ height: calc(100vh - var(--topbar-h)); }
+
+      /* ---------- Signature: scan viewfinder corners ---------- */
+      .vf{ position: relative; }
+      .vf::before, .vf::after,
+      .vf-corner-tl::before, .vf-corner-br::after{ content:""; position:absolute; width:14px; height:14px; border-color: var(--rl-amber); transition: opacity .2s ease; }
+      .vf::before{ top:-1px; left:-1px; border-top:2px solid var(--rl-amber); border-left:2px solid var(--rl-amber); border-radius: 4px 0 0 0; }
+      .vf::after{ bottom:-1px; right:-1px; border-bottom:2px solid var(--rl-amber); border-right:2px solid var(--rl-amber); border-radius: 0 0 4px 0; }
+
+      /* ---------- Progress bar ---------- */
+      #progress-bar{
+        position: fixed; top:0; left:0; height:3px; z-index:70;
+        background: linear-gradient(90deg, var(--rl-primary), var(--rl-amber));
+        width:0%; transition: width .12s linear;
+      }
+
+      /* ---------- Sidebar nav ---------- */
+      .nav-link{
+        display:flex; align-items:center; gap:.5rem;
+        padding: 6px 10px; border-radius: 8px; font-size:.85rem;
+        color: var(--rl-text-dim); text-decoration:none; line-height:1.3;
+        border-left: 2px solid transparent;
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+      }
+      .nav-link:hover{ background: var(--rl-surface-2); color: var(--rl-text); }
+      .nav-link.active{ background: var(--rl-primary-soft); color: var(--rl-primary); font-weight:600; border-left-color: var(--rl-primary); }
+      .nav-h1 > .nav-link{ font-weight:700; font-size:.82rem; text-transform:uppercase; letter-spacing:.04em; color: var(--rl-text); }
+      .nav-h3 > .nav-link{ padding-left: 28px; font-size:.8rem; }
+      .nav-h2-group{ margin-left: 12px; }
+      .nav-h3-group{ margin-left: 12px; }
+      .nav-caret{ transition: transform .15s ease; flex-shrink:0; opacity:.5; }
+      .nav-caret.open{ transform: rotate(90deg); }
+      .nav-group-body.collapsed{ display:none; }
+
+      /* ---------- Prose (rendered markdown) ---------- */
+      .rl-prose{ max-width: 100%; }
+      .rl-prose h1{
+        font-size: clamp(1.7rem, 2.4vw, 2.35rem); font-weight:800; letter-spacing:-.02em;
+        margin: 3.5rem 0 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rl-border);
+        scroll-margin-top: calc(var(--topbar-h) + 24px);
+      }
+      .rl-prose > h1:first-child{ border-top:none; margin-top:0; padding-top:0; }
+      .rl-prose h2{ font-size: clamp(1.25rem,1.6vw,1.5rem); font-weight:700; letter-spacing:-.01em; margin: 2.5rem 0 1rem; scroll-margin-top: calc(var(--topbar-h) + 24px); }
+      .rl-prose h3{ font-size: 1.08rem; font-weight:700; margin: 1.75rem 0 .75rem; scroll-margin-top: calc(var(--topbar-h) + 24px); }
+      .rl-prose h4{ font-size: .95rem; font-weight:700; margin: 1.4rem 0 .5rem; scroll-margin-top: calc(var(--topbar-h) + 24px); }
+      .rl-prose p{ font-size:.96rem; line-height:1.75; color: var(--rl-text-dim); margin: .85rem 0; max-width: 74ch; }
+      .rl-prose strong{ color: var(--rl-text); font-weight:650; }
+      .rl-prose em{ color: var(--rl-text); }
+      .rl-prose a:not(.anchor-link){ color: var(--rl-primary); text-decoration: underline; text-underline-offset:2px; }
+      .rl-prose ul, .rl-prose ol{ margin: .85rem 0; padding-left: 1.4rem; font-size:.96rem; color: var(--rl-text-dim); line-height:1.75; max-width: 74ch; }
+      .rl-prose ul{ list-style: none; }
+      .rl-prose ul > li{ position: relative; padding-left: .35rem; }
+      .rl-prose ul > li::before{ content:""; position:absolute; left:-1.05rem; top:.72em; width:5px; height:5px; border-radius:1px; background: var(--rl-amber); transform: rotate(45deg); }
+      .rl-prose ol{ list-style: decimal; }
+      .rl-prose ol > li::marker{ color: var(--rl-primary); font-weight:700; font-family:'IBM Plex Mono',monospace; font-size:.85em; }
+      .rl-prose li > ul, .rl-prose li > ol{ margin: .4rem 0; }
+      .rl-prose hr{ border: none; border-top: 1px dashed var(--rl-border); margin: 2.5rem 0; }
+      .rl-prose blockquote{ margin: 1.25rem 0; padding: .85rem 1.1rem; border-left: 3px solid var(--rl-amber); background: var(--rl-surface-2); border-radius: 0 8px 8px 0; color: var(--rl-text-dim); font-size:.92rem; }
+      .rl-prose code:not(pre code){ font-family:'IBM Plex Mono',monospace; font-size:.84em; background: var(--rl-surface-2); border:1px solid var(--rl-border); padding: .1rem .38rem; border-radius: 5px; color: var(--rl-primary); }
+      [data-theme="dark"] .rl-prose code:not(pre code){ color: var(--rl-amber); }
+      .rl-prose input[type="checkbox"]{ margin-right:.4rem; accent-color: var(--rl-primary); }
+
+      .heading-anchor{ position:relative; scroll-margin-top: calc(var(--topbar-h) + 24px); }
+      .anchor-link{ opacity:0; margin-left:.5rem; font-weight:400; font-size:.75em; color: var(--rl-text-faint) !important; text-decoration:none !important; transition: opacity .15s ease; }
+      .heading-anchor:hover .anchor-link{ opacity:1; }
+
+      /* ---------- Tables ---------- */
+      .table-wrapper{ margin: 1.25rem 0; border:1px solid var(--rl-border); border-radius: var(--rl-radius); overflow:hidden; background: var(--rl-surface); box-shadow: var(--rl-shadow); }
+      .table-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.55rem .75rem; border-bottom:1px solid var(--rl-border); background: var(--rl-surface-2); }
+      .table-scroll{ overflow-x:auto; max-height: 480px; overflow-y:auto; }
+      .rl-prose table{ border-collapse: collapse; width:100%; font-size:.85rem; min-width: 560px; }
+      .rl-prose thead th{ position: sticky; top:0; z-index:1; background: var(--rl-surface-2); color: var(--rl-text); text-align:left; font-weight:700; font-size:.75rem; text-transform:uppercase; letter-spacing:.03em; padding:.65rem .85rem; border-bottom:1px solid var(--rl-border); white-space:nowrap; }
+      .rl-prose tbody td{ padding:.65rem .85rem; border-bottom:1px solid var(--rl-border); color: var(--rl-text-dim); vertical-align:top; }
+      .rl-prose tbody tr:nth-child(even){ background: color-mix(in srgb, var(--rl-surface-2) 55%, transparent); }
+      .rl-prose tbody tr:hover{ background: var(--rl-primary-soft); }
+      .rl-prose tbody tr.row-hidden{ display:none; }
+
+      /* ---------- Code blocks ---------- */
+      .code-block{ margin: 1.25rem 0; border-radius: var(--rl-radius); overflow:hidden; border:1px solid var(--rl-border); box-shadow: var(--rl-shadow); background:#0d1117; }
+      .code-head{ display:flex; align-items:center; justify-content:space-between; padding:.5rem .85rem; background:#161b22; border-bottom:1px solid #262c36; }
+      .code-lang{ font-family:'IBM Plex Mono',monospace; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:#8b98ac; background:#0d1117; border:1px solid #262c36; padding:.15rem .5rem; border-radius:5px; }
+      .code-btn{ font-size:.7rem; color:#9aa5b8; background:transparent; border:1px solid #262c36; padding:.28rem .55rem; border-radius:6px; cursor:pointer; transition: all .15s ease; font-family:'IBM Plex Mono',monospace; display:inline-flex; align-items:center; gap:.3rem; }
+      .code-btn:hover{ color:#fff; border-color:#3a4354; background:#1c2330; }
+      .code-body{ overflow-x:auto; max-height: 480px; }
+      .code-body.wrap pre{ white-space: pre-wrap; word-break: break-word; }
+      .code-body.collapsed{ max-height: 0; overflow:hidden; }
+      .code-block pre{ margin:0 !important; padding: 1rem 1.1rem !important; background: transparent !important; font-size:.82rem; line-height:1.65; }
+      .code-block code{ font-family:'IBM Plex Mono',monospace !important; }
+      .line-numbers{ counter-reset: line; }
+      .line-numbers .code-line{ counter-increment: line; position:relative; padding-left: 2.6em; }
+      .line-numbers .code-line::before{ content: counter(line); position:absolute; left:0; width:2.1em; text-align:right; color:#4b5568; user-select:none; }
+
+      /* ---------- Mermaid ---------- */
+      .mermaid-card{ margin: 1.5rem 0; border:1px solid var(--rl-border); border-radius: var(--rl-radius); background: var(--rl-surface); box-shadow: var(--rl-shadow); overflow:hidden; }
+      .mermaid-toolbar{ display:flex; align-items:center; justify-content:space-between; padding:.5rem .75rem; border-bottom:1px solid var(--rl-border); background: var(--rl-surface-2); }
+      .mermaid-viewport{ overflow:auto; padding: 1.5rem; display:flex; justify-content:center; }
+      .mermaid-viewport svg{ max-width:100%; height:auto; }
+      .mmd-btn{ font-size:.7rem; color: var(--rl-text-dim); background: var(--rl-surface); border:1px solid var(--rl-border); padding:.28rem .55rem; border-radius:6px; cursor:pointer; font-family:'IBM Plex Mono',monospace; }
+      .mmd-btn:hover{ color: var(--rl-primary); border-color: var(--rl-primary); }
+
+      /* ---------- Images ---------- */
+      .rl-prose img{ border-radius: var(--rl-radius); box-shadow: var(--rl-shadow); margin: 1.25rem 0; cursor: zoom-in; max-width:100%; }
+
+      /* ---------- Hero ---------- */
+      #hero{ position: relative; overflow:hidden; border-bottom: 1px solid var(--rl-border); }
+      #hero-bg{ position:absolute; inset:0; opacity:.55; }
+      .scanline{ position:absolute; left:0; right:0; height:120px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--rl-amber) 18%, transparent), transparent); animation: scan 7s ease-in-out infinite; }
+      @keyframes scan{ 0%{ top:-15%; } 50%{ top:95%; } 100%{ top:-15%; } }
+      .grid-dots{ background-image: radial-gradient(color-mix(in srgb, var(--rl-primary) 25%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+
+      .stat-card{ background: var(--rl-surface); border:1px solid var(--rl-border); border-radius: var(--rl-radius); box-shadow: var(--rl-shadow); }
+
+      /* ---------- Animations ---------- */
+      .reveal{ opacity:0; transform: translateY(14px); transition: opacity .5s ease, transform .5s ease; }
+      .reveal.in{ opacity:1; transform: translateY(0); }
+
+      /* ---------- Search modal ---------- */
+      #search-modal{ backdrop-filter: blur(4px); }
+      .search-result mark{ background: color-mix(in srgb, var(--rl-amber) 55%, transparent); color: inherit; border-radius:3px; padding:0 1px; }
+      .search-result{ transition: background .12s ease; }
+      .search-result.active-result, .search-result:hover{ background: var(--rl-primary-soft); }
+
+      /* ---------- Focus mode ---------- */
+      body.focus-mode #sidebar, body.focus-mode #toc-rail{ display:none !important; }
+      body.focus-mode #main-scroll{ width:100%; }
+      body.focus-mode .content-max{ max-width: 760px; }
+
+      /* narrow reading width */
+      .content-max{ max-width: 880px; }
+      body.wide-mode .content-max{ max-width: 1100px; }
+
+      kbd{ font-family:'IBM Plex Mono',monospace; font-size:.7rem; background: var(--rl-surface-2); border:1px solid var(--rl-border); border-bottom-width:2px; padding:.1rem .4rem; border-radius:5px; color: var(--rl-text-dim); }
+
+      @media print{
+        #topbar,#sidebar,#toc-rail,#progress-bar,#fab-stack,#back-to-top,.no-print{ display:none !important; }
+        #main-scroll{ height:auto !important; overflow: visible !important; }
+        body{ background:#fff; color:#000; }
+      }
+
+      @media (max-width: 1024px){
+        #sidebar{ position: fixed; left:0; z-index:60; transform: translateX(-100%); transition: transform .25s ease; box-shadow: var(--rl-shadow-lg); }
+        #sidebar.open{ transform: translateX(0); }
+        #toc-rail{ display:none !important; }
+      }
+    </style>
+  </head>
+  <body class="antialiased">
+    <div id="progress-bar"></div>
+
+    <!-- ============ TOPBAR ============ -->
+    <header
+      id="topbar"
+      class="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-4 lg:px-6"
+    >
+      <button
+        id="sidebar-toggle"
+        class="lg:hidden p-2 rounded-lg hover:bg-[var(--rl-surface-2)]"
+        aria-label="Toggle navigation"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <a href="#" class="flex items-center gap-2 shrink-0 group">
+        <span
+          class="vf w-8 h-8 rounded-lg flex items-center justify-center"
+          style="background: var(--rl-primary)"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="white"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </span>
+        <span
+          class="font-extrabold tracking-tight text-[15px]"
+          style="color: var(--rl-text)"
+          >RoadLink<span style="color: var(--rl-primary)">.</span
+          ><span
+            class="font-medium text-[var(--rl-text-faint)] hidden sm:inline"
+            >docs</span
+          ></span
+        >
+      </a>
+
+      <!-- breadcrumb -->
+      <nav
+        id="breadcrumb"
+        class="hidden md:flex items-center gap-1.5 text-[12px] font-mono ml-2 truncate"
+        style="color: var(--rl-text-faint)"
+      ></nav>
+
+      <div class="flex-1"></div>
+
+      <button
+        id="search-open"
+        class="hidden sm:flex items-center gap-2 text-[13px] px-3 py-1.5 rounded-lg border transition-colors"
+        style="
+          border-color: var(--rl-border);
+          color: var(--rl-text-dim);
+          background: var(--rl-surface-2);
+        "
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        Search docs
+        <kbd class="ml-3">Ctrl K</kbd>
+      </button>
+      <button
+        id="search-open-mobile"
+        class="sm:hidden p-2 rounded-lg hover:bg-[var(--rl-surface-2)]"
+        aria-label="Search"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+      </button>
+
+      <button
+        id="focus-toggle"
+        title="Focus mode"
+        class="p-2 rounded-lg hover:bg-[var(--rl-surface-2)]"
+        aria-label="Toggle focus mode"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"
+          />
+        </svg>
+      </button>
+
+      <button
+        id="theme-toggle"
+        title="Toggle theme"
+        class="p-2 rounded-lg hover:bg-[var(--rl-surface-2)]"
+        aria-label="Toggle color theme"
+      >
+        <svg
+          id="icon-sun"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+        <svg
+          id="icon-moon"
+          class="hidden"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside id="sidebar" class="fixed z-50 flex flex-col">
+      <div class="p-3 border-b" style="border-color: var(--rl-border)">
+        <div
+          class="flex items-center gap-2 text-[12px]"
+          style="color: var(--rl-text-faint)"
+        >
+          <span id="doc-stat-sections" class="font-mono"></span>
+          <span>·</span>
+          <span id="doc-stat-time" class="font-mono"></span>
+        </div>
+      </div>
+      <div class="flex items-center justify-between px-3 pt-3 pb-1">
+        <span
+          class="text-[11px] font-bold uppercase tracking-wider"
+          style="color: var(--rl-text-faint)"
+          >Contents</span
+        >
+        <div class="flex items-center gap-2">
+          <button
+            id="expand-all"
+            class="text-[11px] font-mono hover:underline"
+            style="color: var(--rl-text-faint)"
+          >
+            Expand
+          </button>
+          <button
+            id="collapse-all"
+            class="text-[11px] font-mono hover:underline"
+            style="color: var(--rl-text-faint)"
+          >
+            Collapse
+          </button>
+        </div>
+      </div>
+      <nav
+        id="nav-tree"
+        class="flex-1 overflow-y-auto px-2 pb-6 pt-1 space-y-0.5"
+      ></nav>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <main
+      id="main-scroll"
+      class="lg:ml-[300px] overflow-y-auto pt-16"
+      style="scroll-padding-top: 80px"
+    >
+      <!-- HERO -->
+      <section id="hero" class="px-4 sm:px-8 lg:px-14 pt-14 pb-12 grid-dots">
+        <div id="hero-bg"><div class="scanline"></div></div>
+        <div class="relative content-max mx-auto">
+          <div class="flex items-center gap-2 mb-5 reveal">
+            <span
+              class="vf inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-1 rounded-md"
+              style="
+                background: var(--rl-primary-soft);
+                color: var(--rl-primary);
+              "
+            >
+              <span
+                class="w-1.5 h-1.5 rounded-full"
+                style="background: var(--rl-green)"
+              ></span>
+              VEHICLE VERIFIED · LIVE BLUEPRINT
+            </span>
+          </div>
+          <h1
+            id="hero-title"
+            class="reveal font-extrabold tracking-tight leading-[1.05]"
+            style="font-size: clamp(2rem, 5vw, 3.4rem)"
+          ></h1>
+          <p
+            id="hero-sub"
+            class="reveal mt-4 text-lg max-w-2xl"
+            style="color: var(--rl-text-dim)"
+          ></p>
+
+          <div class="reveal mt-8 flex flex-wrap gap-3">
+            <a
+              href="#"
+              id="hero-start"
+              class="px-5 py-2.5 rounded-lg text-white text-sm font-semibold shadow-lg transition-transform hover:-translate-y-0.5"
+              style="background: var(--rl-primary)"
+              >Read the blueprint →</a
+            >
+            <button
+              id="hero-search-btn"
+              class="px-5 py-2.5 rounded-lg text-sm font-semibold border transition-colors hover:bg-[var(--rl-surface-2)]"
+              style="border-color: var(--rl-border); color: var(--rl-text)"
+            >
+              Search sections
+            </button>
+          </div>
+
+          <div
+            id="hero-stats"
+            class="reveal mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3"
+          ></div>
+        </div>
+      </section>
+
+      <!-- CONTENT + TOC RAIL -->
+      <div class="flex px-4 sm:px-8 lg:px-14 py-10 gap-10 content-max mx-auto">
+        <article id="content" class="rl-prose flex-1 min-w-0"></article>
+
+        <aside id="toc-rail" class="hidden xl:block w-56 shrink-0">
+          <div class="sticky" style="top: 88px">
+            <div
+              class="text-[11px] font-bold uppercase tracking-wider mb-2"
+              style="color: var(--rl-text-faint)"
+            >
+              On this page
+            </div>
+            <div
+              id="toc-list"
+              class="space-y-1 text-[13px] border-l"
+              style="border-color: var(--rl-border)"
+            ></div>
+          </div>
+        </aside>
+      </div>
+
+      <footer
+        class="border-t px-4 sm:px-8 lg:px-14 py-10"
+        style="border-color: var(--rl-border)"
+      >
+        <div
+          class="content-max mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13px]"
+          style="color: var(--rl-text-faint)"
+        >
+          <div class="flex items-center gap-2">
+            <span
+              class="w-6 h-6 rounded-md flex items-center justify-center"
+              style="background: var(--rl-primary)"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                stroke-width="3"
+              >
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </span>
+            Generated live from
+            <code class="font-mono">Roadlink startup Blueprint.md</code> — edit
+            the file, refresh the browser.
+          </div>
+          <div class="flex items-center gap-4">
+            <button id="print-btn" class="hover:underline font-mono">
+              Print / Export PDF
+            </button>
+            <span id="last-loaded" class="font-mono"></span>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- ============ FLOATING ACTIONS ============ -->
+    <div
+      id="fab-stack"
+      class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3"
+    >
+      <button
+        id="back-to-top"
+        class="hidden w-11 h-11 rounded-full shadow-lg flex items-center justify-center transition-transform hover:-translate-y-1"
+        style="background: var(--rl-primary); color: #fff"
+        aria-label="Back to top"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+        >
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- ============ SEARCH MODAL ============ -->
+    <div
+      id="search-modal"
+      class="fixed inset-0 z-[100] hidden items-start justify-center pt-[10vh] px-4"
+      style="background: rgba(10, 14, 25, 0.55)"
+    >
+      <div
+        class="w-full max-w-xl rounded-2xl overflow-hidden"
+        style="
+          background: var(--rl-surface);
+          box-shadow: var(--rl-shadow-lg);
+          border: 1px solid var(--rl-border);
+        "
+      >
+        <div
+          class="flex items-center gap-2 px-4 py-3 border-b"
+          style="border-color: var(--rl-border)"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            style="color: var(--rl-text-faint)"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Search headings, tables, code…"
+            class="flex-1 bg-transparent outline-none text-sm"
+            style="color: var(--rl-text)"
+          />
+          <kbd>Esc</kbd>
+        </div>
+        <div
+          id="search-results"
+          class="max-h-[55vh] overflow-y-auto py-2"
+        ></div>
+        <div
+          class="px-4 py-2 border-t text-[11px] font-mono flex items-center gap-4"
+          style="border-color: var(--rl-border); color: var(--rl-text-faint)"
+        >
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+          <span><kbd>Enter</kbd> open</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MERMAID FULLSCREEN MODAL ============ -->
+    <div
+      id="mmd-modal"
+      class="fixed inset-0 z-[100] hidden flex-col"
+      style="background: rgba(10, 14, 25, 0.85)"
+    >
+      <div
+        class="flex items-center justify-between px-5 py-3"
+        style="
+          background: var(--rl-surface);
+          border-bottom: 1px solid var(--rl-border);
+        "
+      >
+        <span class="text-sm font-semibold" style="color: var(--rl-text)"
+          >Diagram — fullscreen</span
+        >
+        <div class="flex items-center gap-2">
+          <button id="mmd-modal-reset" class="mmd-btn">Reset</button>
+          <button id="mmd-modal-close" class="mmd-btn">Close ✕</button>
+        </div>
+      </div>
+      <div
+        id="mmd-modal-viewport"
+        class="flex-1 overflow-auto flex items-center justify-center p-8 cursor-grab"
+      ></div>
+    </div>
+
+    <!-- ============ IMAGE LIGHTBOX ============ -->
+    <div
+      id="img-modal"
+      class="fixed inset-0 z-[100] hidden items-center justify-center p-6"
+      style="background: rgba(10, 14, 25, 0.9)"
+    >
+      <img
+        id="img-modal-src"
+        class="max-w-full max-h-full rounded-lg"
+        style="box-shadow: var(--rl-shadow-lg)"
+      />
+    </div>
+
+    <script>
+      /* =====================================================================
+   ROADLINK DOCS — dynamically renders Roadlink startup Blueprint.md
+   Single source of truth. Nothing here is hardcoded documentation.
+   ===================================================================== */
+      (function () {
+        "use strict";
+
+        const MD_FILE = "Roadlink startup Blueprint.md";
+        const state = {
+          headings: [],
+          sections: [],
+          mermaidSources: {},
+          mermaidCounter: 0,
+          wordCount: 0,
+        };
+
+        /* ---------------- Theme ---------------- */
+        function initTheme() {
+          const saved = localStorage.getItem("rl-theme");
+          const sys = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+          setTheme(saved || sys, false);
+          document
+            .getElementById("theme-toggle")
+            .addEventListener("click", () => {
+              const cur =
+                document.documentElement.getAttribute("data-theme") || "light";
+              setTheme(cur === "dark" ? "light" : "dark", true);
+            });
+        }
+        function setTheme(theme, persist) {
+          document.documentElement.setAttribute("data-theme", theme);
+          document
+            .getElementById("icon-sun")
+            .classList.toggle("hidden", theme === "dark");
+          document
+            .getElementById("icon-moon")
+            .classList.toggle("hidden", theme !== "dark");
+          if (persist) localStorage.setItem("rl-theme", theme);
+          if (window.mermaid) {
+            try {
+              mermaid.initialize({
+                startOnLoad: false,
+                theme: theme === "dark" ? "dark" : "default",
+                securityLevel: "loose",
+                fontFamily: "Inter, sans-serif",
+              });
+              rerenderAllMermaid();
+            } catch (e) {}
+          }
+        }
+
+        /* ---------------- Utilities ---------------- */
+        function slugify(str) {
+          return String(str)
+            .toLowerCase()
+            .trim()
+            .replace(/[^\w\s-]/g, "")
+            .replace(/\s+/g, "-")
+            .replace(/-+/g, "-");
+        }
+        function escapeHtml(s) {
+          return String(s).replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        }
+        function b64(str) {
+          return btoa(unescape(encodeURIComponent(str)));
+        }
+        function unb64(str) {
+          return decodeURIComponent(escape(atob(str)));
+        }
+        function debounce(fn, ms) {
+          let t;
+          return (...a) => {
+            clearTimeout(t);
+            t = setTimeout(() => fn(...a), ms);
+          };
+        }
+
+        /* ---------------- Marked configuration ---------------- */
+        const usedSlugs = {};
+        function uniqueSlug(base) {
+          let s = base || "section";
+          if (usedSlugs[s] === undefined) {
+            usedSlugs[s] = 0;
+            return s;
+          }
+          usedSlugs[s]++;
+          return s + "-" + usedSlugs[s];
+        }
+
+        function buildRenderer() {
+          const renderer = new marked.Renderer();
+
+          renderer.heading = (text, level, raw) => {
+            const slug = uniqueSlug(slugify(raw));
+            state.headings.push({ level, text: raw, slug });
+            return `<h${level} id="${slug}" class="heading-anchor">${text}<a href="#${slug}" class="anchor-link" data-copy-slug="${slug}" title="Copy link">#</a></h${level}>\n`;
+          };
+
+          renderer.code = (code, infostring) => {
+            const lang = (infostring || "")
+              .trim()
+              .split(/\s+/)[0]
+              .toLowerCase();
+            if (lang === "mermaid") {
+              const id = "mmd-" + state.mermaidCounter++;
+              state.mermaidSources[id] = code;
+              return `<div class="mermaid-card" data-mmd-id="${id}">
+          <div class="mermaid-toolbar">
+            <span class="text-[11px] font-mono" style="color:var(--rl-text-faint)">DIAGRAM</span>
+            <div class="flex items-center gap-1.5">
+              <button class="mmd-btn" data-action="zoom-out">−</button>
+              <button class="mmd-btn" data-action="zoom-in">+</button>
+              <button class="mmd-btn" data-action="reset">Reset</button>
+              <button class="mmd-btn" data-action="fullscreen">⛶ Fullscreen</button>
+              <button class="mmd-btn" data-action="export-svg">SVG</button>
+              <button class="mmd-btn" data-action="export-png">PNG</button>
+            </div>
+          </div>
+          <div class="mermaid-viewport" data-scale="1"><div class="mermaid-target"></div></div>
+        </div>`;
+            }
+            let highlighted;
+            let langLabel = lang || "text";
+            try {
+              if (lang && hljs.getLanguage(lang))
+                highlighted = hljs.highlight(code, { language: lang }).value;
+              else highlighted = hljs.highlightAuto(code).value;
+            } catch (e) {
+              highlighted = escapeHtml(code);
+            }
+
+            const numbered = highlighted
+              .split("\n")
+              .map((l) => `<span class="code-line">${l}</span>`)
+              .join("\n");
+            const encoded = b64(code);
+            return `<div class="code-block">
+        <div class="code-head">
+          <span class="code-lang">${escapeHtml(langLabel)}</span>
+          <div class="flex items-center gap-1.5">
+            <button class="code-btn" data-action="wrap">↩ Wrap</button>
+            <button class="code-btn" data-action="collapse">⌄ Collapse</button>
+            <button class="code-btn" data-action="copy" data-code="${encoded}">⧉ Copy</button>
+          </div>
+        </div>
+        <div class="code-body">
+          <pre class="line-numbers"><code class="hljs language-${escapeHtml(langLabel)}">${numbered}</code></pre>
+        </div>
+      </div>`;
+          };
+
+          renderer.table = (header, body) => {
+            return `<div class="table-wrapper">
+        <div class="table-toolbar">
+          <input type="text" placeholder="Filter rows…" class="table-filter text-[12px] px-2 py-1 rounded-md border bg-transparent outline-none" style="border-color:var(--rl-border); color:var(--rl-text); width:200px;">
+          <button class="mmd-btn" data-action="export-csv">Export CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table><thead>${header}</thead><tbody>${body}</tbody></table>
+        </div>
+      </div>`;
+          };
+
+          renderer.image = (href, title, text) => {
+            return `<img src="${href}" alt="${escapeHtml(text || "")}" ${title ? `title="${escapeHtml(title)}"` : ""} loading="lazy" class="rl-image">`;
+          };
+
+          renderer.link = (href, title, text) => {
+            const external = /^https?:\/\//.test(href)
+              ? ' target="_blank" rel="noopener"'
+              : "";
+            return `<a href="${href}"${title ? ` title="${escapeHtml(title)}"` : ""}${external}>${text}</a>`;
+          };
+
+          return renderer;
+        }
+
+        /* ---------------- Fetch + render ---------------- */
+        async function loadDocs() {
+          const contentEl = document.getElementById("content");
+          try {
+            const res = await fetch(encodeURI(MD_FILE), { cache: "no-store" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const md = await res.text();
+            renderMarkdown(md);
+          } catch (err) {
+            contentEl.innerHTML = renderFetchError(err);
+          }
+        }
+
+        function renderFetchError(err) {
+          return `<div class="rounded-xl border p-6" style="border-color:var(--rl-red); background: color-mix(in srgb, var(--rl-red) 8%, transparent);">
+      <h2 class="font-bold text-lg mb-2" style="color:var(--rl-red)">Couldn't load the Markdown source</h2>
+      <p class="text-sm mb-3" style="color:var(--rl-text-dim)">
+        This page loads <code class="font-mono">${escapeHtml(MD_FILE)}</code> with <code class="font-mono">fetch()</code> so the site always
+        mirrors the Markdown file. Most browsers block <code class="font-mono">fetch()</code> against local files opened directly as
+        <code class="font-mono">file://</code>. Serve this folder over HTTP instead, for example:
+      </p>
+      <pre class="font-mono text-xs p-3 rounded-lg" style="background:var(--rl-surface-2); color:var(--rl-text)">cd path/to/folder
+python3 -m http.server 8080
+# then open http://localhost:8080</pre>
+      <p class="text-xs mt-3" style="color:var(--rl-text-faint)">Technical detail: ${escapeHtml(err.message)}</p>
+    </div>`;
+        }
+
+        function renderMarkdown(md) {
+          state.headings = [];
+          state.mermaidSources = {};
+          state.mermaidCounter = 0;
+          Object.keys(usedSlugs).forEach((k) => delete usedSlugs[k]);
+
+          marked.setOptions({
+            renderer: buildRenderer(),
+            gfm: true,
+            breaks: false,
+            headerIds: false,
+            mangle: false,
+          });
+
+          const html = marked.parse(md);
+          document.getElementById("content").innerHTML = html;
+
+          state.wordCount = md.split(/\s+/).filter(Boolean).length;
+
+          buildHero(md);
+          buildSidebar();
+          buildTocRail();
+          wireCodeBlocks();
+          wireTables();
+          wireMermaid();
+          wireImages();
+          wireAnchorCopy();
+          initScrollSpy();
+          revealOnScroll();
+          document.getElementById("last-loaded").textContent =
+            "loaded " + new Date().toLocaleTimeString();
+
+          // If URL has a hash on first load, scroll to it
+          if (location.hash) {
+            setTimeout(() => {
+              const el = document.getElementById(location.hash.slice(1));
+              if (el) el.scrollIntoView({ block: "start" });
+            }, 60);
+          }
+        }
+
+        /* ---------------- Hero ---------------- */
+        function buildHero(md) {
+          const h1 = state.headings.find((h) => h.level === 1);
+          const title = h1 ? h1.text : "Documentation";
+          document.getElementById("hero-title").textContent = title;
+
+          const taglineMatch = md.match(/##\s*Tagline\s*\n+\*\*"?(.+?)"?\*\*/i);
+          const missionMatch = md.match(/##\s*Mission\s*\n+(.+)/i);
+          document.getElementById("hero-sub").textContent =
+            (taglineMatch ? taglineMatch[1].replace(/["*]/g, "") + " — " : "") +
+            (missionMatch
+              ? missionMatch[1].slice(0, 180) +
+                (missionMatch[1].length > 180 ? "…" : "")
+              : "Complete technical & business specification.");
+
+          if (h1) {
+            document.getElementById("hero-start").href = "#" + h1.slug;
+          }
+
+          const wordsPerMinute = 220;
+          const minutes = Math.max(
+            1,
+            Math.round(state.wordCount / wordsPerMinute),
+          );
+          const sectionCount = state.headings.filter(
+            (h) => h.level === 1,
+          ).length;
+          const diagramCount = Object.keys(state.mermaidSources).length;
+          const tableCount = (md.match(/\n\|.+\|\n\|[-:| ]+\|/g) || []).length;
+
+          document.getElementById("doc-stat-sections").textContent =
+            sectionCount + " sections";
+          document.getElementById("doc-stat-time").textContent =
+            minutes + " min read";
+
+          const stats = [
+            { label: "Sections", value: sectionCount },
+            { label: "Diagrams", value: diagramCount },
+            { label: "Tables", value: tableCount },
+            { label: "Reading time", value: minutes + " min" },
+          ];
+          document.getElementById("hero-stats").innerHTML = stats
+            .map(
+              (s) => `
+      <div class="stat-card px-4 py-3">
+        <div class="text-2xl font-extrabold font-mono" style="color:var(--rl-primary)">${s.value}</div>
+        <div class="text-[11px] uppercase tracking-wide mt-0.5" style="color:var(--rl-text-faint)">${s.label}</div>
+      </div>`,
+            )
+            .join("");
+        }
+
+        /* ---------------- Sidebar tree ---------------- */
+        function buildSidebar() {
+          const tree = document.getElementById("nav-tree");
+          tree.innerHTML = "";
+          let h1Group = null,
+            h2Group = null,
+            h1Body = null,
+            h2Body = null;
+
+          state.headings.forEach((h) => {
+            if (h.level === 1) {
+              const wrap = document.createElement("div");
+              wrap.className = "nav-h1";
+              wrap.innerHTML = navRow(h, true);
+              const body = document.createElement("div");
+              body.className = "nav-group-body";
+              wrap.appendChild(body);
+              tree.appendChild(wrap);
+              h1Group = wrap;
+              h1Body = body;
+              h2Group = null;
+              h2Body = null;
+            } else if (h.level === 2) {
+              if (!h1Body) return;
+              const wrap = document.createElement("div");
+              wrap.className = "nav-h2-group";
+              wrap.innerHTML = navRow(h, false);
+              const body = document.createElement("div");
+              body.className = "nav-h3-group";
+              wrap.appendChild(body);
+              h1Body.appendChild(wrap);
+              h2Group = wrap;
+              h2Body = body;
+            } else if (h.level === 3) {
+              const parentBody = h2Body || h1Body;
+              if (!parentBody) return;
+              const row = document.createElement("div");
+              row.className = "nav-h3";
+              row.innerHTML = `<a href="#${h.slug}" class="nav-link" data-slug="${h.slug}">${escapeHtml(h.text)}</a>`;
+              parentBody.appendChild(row);
+            }
+          });
+
+          // caret toggle for h1 groups
+          tree.querySelectorAll(".nav-h1").forEach((g) => {
+            const caret = g.querySelector(".nav-caret");
+            const body = g.querySelector(":scope > .nav-group-body");
+            if (caret) {
+              caret.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                body.classList.toggle("collapsed");
+                caret.classList.toggle("open");
+              });
+            }
+          });
+
+          document
+            .getElementById("expand-all")
+            .addEventListener("click", () => {
+              tree
+                .querySelectorAll(".nav-group-body")
+                .forEach((b) => b.classList.remove("collapsed"));
+              tree
+                .querySelectorAll(".nav-caret")
+                .forEach((c) => c.classList.add("open"));
+            });
+          document
+            .getElementById("collapse-all")
+            .addEventListener("click", () => {
+              tree
+                .querySelectorAll(".nav-group-body")
+                .forEach((b) => b.classList.add("collapsed"));
+              tree
+                .querySelectorAll(".nav-caret")
+                .forEach((c) => c.classList.remove("open"));
+            });
+
+          // close mobile sidebar on link click
+          tree.querySelectorAll("a.nav-link").forEach((a) =>
+            a.addEventListener("click", () => {
+              document.getElementById("sidebar").classList.remove("open");
+            }),
+          );
+        }
+
+        function navRow(h, isH1) {
+          const caret = isH1
+            ? `<svg class="nav-caret open w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 18l6-6-6-6"/></svg>`
+            : "";
+          return `<div class="flex items-center gap-1">${caret}<a href="#${h.slug}" class="nav-link flex-1" data-slug="${h.slug}">${escapeHtml(h.text)}</a></div>`;
+        }
+
+        /* ---------------- Right-hand TOC rail (h2 of current h1) ---------------- */
+        function buildTocRail() {
+          const rail = document.getElementById("toc-list");
+          rail.innerHTML = state.headings
+            .filter((h) => h.level <= 2)
+            .map((h) => {
+              const pad = h.level === 1 ? "" : "pl-3";
+              const weight = h.level === 1 ? "font-semibold" : "";
+              return `<a href="#${h.slug}" data-slug="${h.slug}" class="toc-link block ${pad} ${weight} py-1 pl-3 -ml-px border-l-2 border-transparent text-[13px] truncate" style="color:var(--rl-text-faint)">${escapeHtml(h.text)}</a>`;
+            })
+            .join("");
+        }
+
+        /* ---------------- Scroll spy + progress + breadcrumb ---------------- */
+        function initScrollSpy() {
+          const main = document.getElementById("main-scroll");
+          const headingEls = state.headings
+            .map((h) => document.getElementById(h.slug))
+            .filter(Boolean);
+
+          function onScroll() {
+            const scrollTop = main.scrollTop;
+            const scrollHeight = main.scrollHeight - main.clientHeight;
+            const pct = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+            document.getElementById("progress-bar").style.width = pct + "%";
+            document
+              .getElementById("back-to-top")
+              .classList.toggle("hidden", scrollTop < 400);
+
+            let current = headingEls[0];
+            for (const el of headingEls) {
+              if (
+                el.getBoundingClientRect().top -
+                  main.getBoundingClientRect().top <
+                96
+              )
+                current = el;
+              else break;
+            }
+            if (current) {
+              document
+                .querySelectorAll(".nav-link.active")
+                .forEach((a) => a.classList.remove("active"));
+              const active = document.querySelector(
+                `.nav-link[data-slug="${current.id}"]`,
+              );
+              if (active) {
+                active.classList.add("active");
+                active.scrollIntoView({ block: "nearest" });
+              }
+              document.querySelectorAll(".toc-link").forEach((a) => {
+                a.style.color = "var(--rl-text-faint)";
+                a.style.borderColor = "transparent";
+              });
+              const tocActive = document.querySelector(
+                `.toc-link[data-slug="${current.id}"]`,
+              );
+              if (tocActive) {
+                tocActive.style.color = "var(--rl-primary)";
+                tocActive.style.borderColor = "var(--rl-primary)";
+              }
+
+              updateBreadcrumb(current.id);
+            }
+            revealOnScroll();
+          }
+          main.addEventListener("scroll", debounce(onScroll, 20));
+          onScroll();
+        }
+
+        function updateBreadcrumb(slug) {
+          const idx = state.headings.findIndex((h) => h.slug === slug);
+          if (idx === -1) return;
+          const h = state.headings[idx];
+          let trail = [h];
+          if (h.level > 1) {
+            for (let i = idx - 1; i >= 0; i--) {
+              if (state.headings[i].level < trail[0].level) {
+                trail.unshift(state.headings[i]);
+                if (trail[0].level === 1) break;
+              }
+            }
+          }
+          document.getElementById("breadcrumb").innerHTML = trail
+            .map(
+              (t, i) =>
+                `<a href="#${t.slug}" class="hover:underline ${i === trail.length - 1 ? "font-semibold" : ""}" style="color:${i === trail.length - 1 ? "var(--rl-text)" : "var(--rl-text-faint)"}">${escapeHtml(t.text.length > 28 && trail.length > 1 ? t.text.slice(0, 28) + "…" : t.text)}</a>`,
+            )
+            .join('<span class="opacity-50">/</span>');
+        }
+
+        function revealOnScroll() {
+          document.querySelectorAll(".reveal:not(.in)").forEach((el) => {
+            if (el.getBoundingClientRect().top < window.innerHeight - 40)
+              el.classList.add("in");
+          });
+        }
+
+        /* ---------------- Code block interactions ---------------- */
+        function wireCodeBlocks() {
+          document.querySelectorAll(".code-block").forEach((block) => {
+            const body = block.querySelector(".code-body");
+            block.querySelectorAll(".code-btn").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const action = btn.dataset.action;
+                if (action === "copy") {
+                  const code = unb64(btn.dataset.code);
+                  navigator.clipboard.writeText(code).then(() => {
+                    const old = btn.textContent;
+                    btn.textContent = "✓ Copied";
+                    setTimeout(() => (btn.textContent = old), 1400);
+                  });
+                } else if (action === "wrap") {
+                  body.classList.toggle("wrap");
+                } else if (action === "collapse") {
+                  body.classList.toggle("collapsed");
+                  btn.textContent = body.classList.contains("collapsed")
+                    ? "⌄ Expand"
+                    : "⌄ Collapse";
+                }
+              });
+            });
+          });
+        }
+
+        /* ---------------- Table interactions ---------------- */
+        function wireTables() {
+          document.querySelectorAll(".table-wrapper").forEach((wrap) => {
+            const filter = wrap.querySelector(".table-filter");
+            const rows = Array.from(wrap.querySelectorAll("tbody tr"));
+            filter.addEventListener("input", () => {
+              const q = filter.value.toLowerCase();
+              rows.forEach((r) =>
+                r.classList.toggle(
+                  "row-hidden",
+                  q && !r.textContent.toLowerCase().includes(q),
+                ),
+              );
+            });
+            const csvBtn = wrap.querySelector('[data-action="export-csv"]');
+            csvBtn.addEventListener("click", () => {
+              const table = wrap.querySelector("table");
+              const csv = Array.from(table.querySelectorAll("tr"))
+                .map((tr) =>
+                  Array.from(tr.children)
+                    .map(
+                      (td) => `"${td.textContent.replace(/"/g, '""').trim()}"`,
+                    )
+                    .join(","),
+                )
+                .join("\n");
+              const blob = new Blob([csv], { type: "text/csv" });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = "roadlink-table.csv";
+              a.click();
+            });
+          });
+        }
+
+        /* ---------------- Mermaid ---------------- */
+        function wireMermaid() {
+          if (!window.mermaid) return;
+          try {
+            mermaid.initialize({
+              startOnLoad: false,
+              theme:
+                document.documentElement.getAttribute("data-theme") === "dark"
+                  ? "dark"
+                  : "default",
+              securityLevel: "loose",
+              fontFamily: "Inter, sans-serif",
+            });
+          } catch (e) {}
+          renderAllMermaidCards();
+        }
+
+        function renderAllMermaidCards() {
+          document.querySelectorAll(".mermaid-card").forEach(async (card) => {
+            const id = card.dataset.mmdId;
+            const src = state.mermaidSources[id];
+            const target = card.querySelector(".mermaid-target");
+            if (!src || !target) return;
+            try {
+              const { svg } = await mermaid.render(id + "-svg", src);
+              target.innerHTML = svg;
+            } catch (e) {
+              target.innerHTML = `<div class="text-xs font-mono p-3 rounded-lg" style="background:var(--rl-surface-2); color:var(--rl-red)">Diagram render error: ${escapeHtml(e.message || String(e))}</div>`;
+            }
+            wireMermaidCardControls(card);
+          });
+        }
+
+        function rerenderAllMermaid() {
+          document.querySelectorAll(".mermaid-card").forEach((card) => {
+            const viewport = card.querySelector(".mermaid-viewport");
+            if (viewport) {
+              viewport.dataset.scale = "1";
+            }
+          });
+          renderAllMermaidCards();
+        }
+
+        function wireMermaidCardControls(card) {
+          const viewport = card.querySelector(".mermaid-viewport");
+          card.querySelectorAll(".mmd-btn").forEach((btn) => {
+            btn.onclick = () => {
+              const action = btn.dataset.action;
+              const target = viewport.querySelector(".mermaid-target");
+              let scale = parseFloat(viewport.dataset.scale || "1");
+              if (action === "zoom-in") {
+                scale = Math.min(scale + 0.2, 3);
+              }
+              if (action === "zoom-out") {
+                scale = Math.max(scale - 0.2, 0.4);
+              }
+              if (action === "reset") {
+                scale = 1;
+              }
+              if (
+                action === "zoom-in" ||
+                action === "zoom-out" ||
+                action === "reset"
+              ) {
+                viewport.dataset.scale = scale;
+                target.style.transform = `scale(${scale})`;
+                target.style.transformOrigin = "center top";
+              }
+              if (action === "fullscreen") {
+                openMermaidFullscreen(card);
+              }
+              if (action === "export-svg") {
+                exportSvg(card);
+              }
+              if (action === "export-png") {
+                exportPng(card);
+              }
+            };
+          });
+        }
+
+        function openMermaidFullscreen(card) {
+          const modal = document.getElementById("mmd-modal");
+          const viewport = document.getElementById("mmd-modal-viewport");
+          const svg = card.querySelector(".mermaid-target svg");
+          if (!svg) return;
+          viewport.innerHTML = "";
+          const clone = svg.cloneNode(true);
+          clone.style.maxWidth = "none";
+          clone.style.transform = "scale(1)";
+          clone.style.cursor = "grab";
+          viewport.appendChild(clone);
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+
+          let scale = 1,
+            isPanning = false,
+            start = { x: 0, y: 0 },
+            origin = { x: 0, y: 0 };
+          function apply() {
+            clone.style.transform = `translate(${origin.x}px, ${origin.y}px) scale(${scale})`;
+          }
+          viewport.onwheel = (e) => {
+            e.preventDefault();
+            scale = Math.min(
+              Math.max(scale + (e.deltaY < 0 ? 0.1 : -0.1), 0.3),
+              4,
+            );
+            apply();
+          };
+          viewport.onmousedown = (e) => {
+            isPanning = true;
+            start = { x: e.clientX - origin.x, y: e.clientY - origin.y };
+            viewport.style.cursor = "grabbing";
+          };
+          window.onmousemove = (e) => {
+            if (!isPanning) return;
+            origin = { x: e.clientX - start.x, y: e.clientY - start.y };
+            apply();
+          };
+          window.onmouseup = () => {
+            isPanning = false;
+            viewport.style.cursor = "grab";
+          };
+
+          document.getElementById("mmd-modal-reset").onclick = () => {
+            scale = 1;
+            origin = { x: 0, y: 0 };
+            apply();
+          };
+          document.getElementById("mmd-modal-close").onclick = () => {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+          };
+        }
+
+        function exportSvg(card) {
+          const svg = card.querySelector(".mermaid-target svg");
+          if (!svg) return;
+          const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = (card.dataset.mmdId || "diagram") + ".svg";
+          a.click();
+        }
+
+        function exportPng(card) {
+          const svg = card.querySelector(".mermaid-target svg");
+          if (!svg) return;
+          const xml = new XMLSerializer().serializeToString(svg);
+          const img = new Image();
+          const svgBlob = new Blob([xml], {
+            type: "image/svg+xml;charset=utf-8",
+          });
+          const url = URL.createObjectURL(svgBlob);
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const bbox = svg.getBoundingClientRect();
+            canvas.width = (bbox.width || 900) * 2;
+            canvas.height = (bbox.height || 500) * 2;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle =
+              getComputedStyle(document.body).getPropertyValue(
+                "--rl-surface",
+              ) || "#fff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            canvas.toBlob((blob) => {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = (card.dataset.mmdId || "diagram") + ".png";
+              a.click();
+            });
+          };
+          img.src = url;
+        }
+
+        /* ---------------- Images ---------------- */
+        function wireImages() {
+          document.querySelectorAll(".rl-image").forEach((img) => {
+            img.addEventListener("click", () => {
+              document.getElementById("img-modal-src").src = img.src;
+              const modal = document.getElementById("img-modal");
+              modal.classList.remove("hidden");
+              modal.classList.add("flex");
+            });
+          });
+          document
+            .getElementById("img-modal")
+            .addEventListener("click", function () {
+              this.classList.add("hidden");
+              this.classList.remove("flex");
+            });
+        }
+
+        /* ---------------- Anchor copy-link ---------------- */
+        function wireAnchorCopy() {
+          document.querySelectorAll(".anchor-link").forEach((a) => {
+            a.addEventListener("click", (e) => {
+              e.preventDefault();
+              const slug = a.dataset.copySlug;
+              const url = location.origin + location.pathname + "#" + slug;
+              navigator.clipboard.writeText(url).then(() => {
+                history.replaceState(null, "", "#" + slug);
+                const old = a.textContent;
+                a.textContent = "✓";
+                setTimeout(() => (a.textContent = old), 1000);
+              });
+            });
+          });
+        }
+
+        /* ---------------- Search ---------------- */
+        function buildSearchIndex() {
+          const items = [];
+          state.headings.forEach((h) => {
+            const el = document.getElementById(h.slug);
+            let snippet = "";
+            if (el) {
+              let node = el.nextElementSibling,
+                chars = 0;
+              while (node && chars < 160 && !/^H[1-4]$/.test(node.tagName)) {
+                snippet += " " + node.textContent;
+                chars += node.textContent.length;
+                node = node.nextElementSibling;
+              }
+            }
+            items.push({
+              slug: h.slug,
+              title: h.text,
+              level: h.level,
+              snippet: snippet.trim().slice(0, 150),
+            });
+          });
+          return items;
+        }
+
+        function initSearch() {
+          const modal = document.getElementById("search-modal");
+          const input = document.getElementById("search-input");
+          const resultsEl = document.getElementById("search-results");
+          let index = [];
+          let activeIdx = -1;
+
+          function open() {
+            index = buildSearchIndex();
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            input.value = "";
+            input.focus();
+            renderResults(index.slice(0, 12));
+          }
+          function close() {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+          }
+
+          function renderResults(list) {
+            activeIdx = -1;
+            if (list.length === 0) {
+              resultsEl.innerHTML = `<div class="px-4 py-8 text-center text-sm" style="color:var(--rl-text-faint)">No matches</div>`;
+              return;
+            }
+            resultsEl.innerHTML = list
+              .map(
+                (item, i) => `
+        <a href="#${item.slug}" data-idx="${i}" class="search-result flex flex-col gap-0.5 px-4 py-2 mx-1 rounded-lg" style="text-decoration:none;">
+          <span class="text-[13px] font-semibold" style="color:var(--rl-text)">${highlightMatch(item.title, input.value)}</span>
+          ${item.snippet ? `<span class="text-[12px] truncate" style="color:var(--rl-text-faint)">${escapeHtml(item.snippet)}</span>` : ""}
+        </a>`,
+              )
+              .join("");
+            resultsEl.querySelectorAll(".search-result").forEach((a) => {
+              a.addEventListener("click", close);
+            });
+          }
+
+          function highlightMatch(text, q) {
+            if (!q) return escapeHtml(text);
+            const idx = text.toLowerCase().indexOf(q.toLowerCase());
+            if (idx === -1) return escapeHtml(text);
+            return (
+              escapeHtml(text.slice(0, idx)) +
+              "<mark>" +
+              escapeHtml(text.slice(idx, idx + q.length)) +
+              "</mark>" +
+              escapeHtml(text.slice(idx + q.length))
+            );
+          }
+
+          input.addEventListener(
+            "input",
+            debounce(() => {
+              const q = input.value.trim().toLowerCase();
+              if (!q) {
+                renderResults(index.slice(0, 12));
+                return;
+              }
+              const filtered = index.filter(
+                (i) =>
+                  i.title.toLowerCase().includes(q) ||
+                  i.snippet.toLowerCase().includes(q),
+              );
+              renderResults(filtered.slice(0, 20));
+            }, 120),
+          );
+
+          input.addEventListener("keydown", (e) => {
+            const results = Array.from(
+              resultsEl.querySelectorAll(".search-result"),
+            );
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              activeIdx = Math.min(activeIdx + 1, results.length - 1);
+              highlightActive(results);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              activeIdx = Math.max(activeIdx - 1, 0);
+              highlightActive(results);
+            } else if (e.key === "Enter") {
+              if (results[activeIdx]) results[activeIdx].click();
+              else if (results[0]) results[0].click();
+            } else if (e.key === "Escape") {
+              close();
+            }
+          });
+          function highlightActive(results) {
+            results.forEach((r) => r.classList.remove("active-result"));
+            if (results[activeIdx]) {
+              results[activeIdx].classList.add("active-result");
+              results[activeIdx].scrollIntoView({ block: "nearest" });
+            }
+          }
+
+          document
+            .getElementById("search-open")
+            .addEventListener("click", open);
+          document
+            .getElementById("search-open-mobile")
+            .addEventListener("click", open);
+          document
+            .getElementById("hero-search-btn")
+            .addEventListener("click", open);
+          modal.addEventListener("click", (e) => {
+            if (e.target === modal) close();
+          });
+
+          window.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+              e.preventDefault();
+              open();
+            }
+            if (e.key === "Escape") close();
+          });
+        }
+
+        /* ---------------- Misc UI wiring ---------------- */
+        function wireMisc() {
+          document
+            .getElementById("sidebar-toggle")
+            .addEventListener("click", () => {
+              document.getElementById("sidebar").classList.toggle("open");
+            });
+          document
+            .getElementById("back-to-top")
+            .addEventListener("click", () => {
+              document
+                .getElementById("main-scroll")
+                .scrollTo({ top: 0, behavior: "smooth" });
+            });
+          document
+            .getElementById("focus-toggle")
+            .addEventListener("click", () => {
+              document.body.classList.toggle("focus-mode");
+            });
+          document
+            .getElementById("print-btn")
+            .addEventListener("click", () => window.print());
+
+          // in-content anchor clicks should scroll within #main-scroll smoothly and update active state instantly
+          document.getElementById("content").addEventListener("click", (e) => {
+            const a = e.target.closest('a[href^="#"]');
+            if (!a) return;
+            const id = a.getAttribute("href").slice(1);
+            const target = document.getElementById(id);
+            if (target) {
+              e.preventDefault();
+              target.scrollIntoView({ block: "start", behavior: "smooth" });
+              history.replaceState(null, "", "#" + id);
+            }
+          });
+        }
+
+        /* ---------------- Boot ---------------- */
+        document.addEventListener("DOMContentLoaded", () => {
+          initTheme();
+          initSearch();
+          wireMisc();
+          loadDocs();
+        });
+      })();
+    </script>
+  </body>
+</html>
